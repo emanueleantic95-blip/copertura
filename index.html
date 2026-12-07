@@ -75,9 +75,12 @@
   .civic input { flex: 1 1 200px; min-width: 0; border: 0; border-radius: 999px; padding: 12px 18px; font: inherit;
     color: var(--ink); background: rgba(255, 255, 255, .85); box-shadow: var(--hi); outline: none; }
   .civic input:focus { box-shadow: var(--hi), 0 0 0 5px rgba(47, 107, 67, .18); }
-  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-  .grid > .op:first-child { grid-column: 1 / -1; }
-  .grid > .op:first-child table.tech, .grid > .op:first-child .note { max-width: 560px; }
+  .grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 14px; }
+  .grid > .op { grid-column: span 2; }
+  .grid > .op:nth-child(4) { grid-column: 2 / span 2; }
+  .op table.tech { font-size: 13.5px; }
+  .op table.tech th { width: auto; }
+  .op table.tech td { white-space: nowrap; }
   .op { display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 24px;
     background: rgba(255, 255, 255, .6); box-shadow: var(--hi); }
   .op-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -140,7 +143,15 @@
     form#f button { flex: 1 1 100%; }
     .panel { padding: 16px; border-radius: 26px; }
   }
-  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid > .op, .grid > .op:nth-child(4) { grid-column: auto; }
+    .grid > .op:nth-child(5) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 7px); }
+  }
+  @media (max-width: 600px) {
+    .grid { grid-template-columns: 1fr; grid-auto-rows: auto; }
+    .grid > .op:nth-child(5) { width: auto; justify-self: stretch; }
+  }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -153,7 +164,7 @@
       <img src="/logo.png?v=2" alt="Energia Castiglionese" class="logo" width="900" height="193">
     </div>
     <h1>Verifica la copertura internet</h1>
-    <p class="lead">Scrivi via, numero civico e comune: ti mostriamo cosa arriva a casa tua con Fastweb, TIM, WindTre, Sky e Starlink.</p>
+    <p class="lead">Scrivi via, numero civico e comune: ti mostriamo cosa arriva a casa tua con Fastweb, TIM, WINDTRE, Sky e Starlink.</p>
   </header>
 
   <form id="f" autocomplete="off">
@@ -182,7 +193,7 @@
   </section>
 
   <footer>
-    <p>I dati Fastweb arrivano in tempo reale dal servizio ufficiale di Fastweb. Per TIM, WindTre, Sky e Starlink la verifica si completa sul sito ufficiale dell'operatore. I risultati sono indicativi: fa sempre fede la verifica dell'operatore al momento dell'attivazione.</p>
+    <p>I dati Fastweb arrivano in tempo reale dal servizio ufficiale di Fastweb. Per TIM, WINDTRE, Sky e Starlink la verifica si completa sul sito ufficiale dell'operatore. I risultati sono indicativi: fa sempre fede la verifica dell'operatore al momento dell'attivazione.</p>
     <div class="soci">
       <div><strong>Emanuele Antic</strong><span>P.IVA 02354450518</span><span>Castiglion Fiorentino (AR)</span><a href="https://wa.me/393315849694" target="_blank" rel="noopener">WhatsApp 331 584 9694</a></div>
       <div><strong>Riccardo Guiducci</strong><span>P.IVA 02510100510</span><a href="tel:+393664750575">+39 366 475 0575</a><a href="mailto:guiducciriccardo8@gmail.com">guiducciriccardo8@gmail.com</a></div>
@@ -213,7 +224,7 @@
 (() => {
   const OPERATORS = {
     tim:    { name: "TIM",     url: "https://www.tim.it/fisso-e-mobile/fibra-e-adsl/verifica-copertura" },
-    windtre:{ name: "WindTre", url: "https://www.windtre.it/offerte-fibra/verifica-la-copertura" },
+    windtre:{ name: "WINDTRE", url: "https://www.windtre.it/offerte-fibra/verifica-la-copertura" },
     sky:    { name: "Sky Wifi",url: "https://www.sky.it/sky-wifi-fibra/verifica-copertura", hint: "Clicca su “Scopri le offerte per la tua casa”." },
     fastweb:{ name: "Fastweb", url: "https://www.fastweb.it/AVT/" },
     starlink:{ name: "Starlink", url: "https://starlink.com/?referral=RC-DF-6624453-82069-53&app_source=share", tag: "Satellite",
@@ -445,10 +456,10 @@
     let fwCard;
     if (fw && fw.covered) {
       const kind = techKind(fw);
-      const speed = [fmtMbps(fw.downMbps) && "↓ " + fmtMbps(fw.downMbps), fmtMbps(fw.upMbps) && "↑ " + fmtMbps(fw.upMbps)].filter(Boolean).join("  ");
+      const speed = [fmtMbps(fw.downMbps) && "↓ " + fmtMbps(fw.downMbps), fmtMbps(fw.upMbps) && "↑ " + fmtMbps(fw.upMbps)].filter(Boolean).join("\n");
       const techRows = TECHS.map(([k, label]) =>
         '<tr' + (k === kind ? ' class="on"' : "") + "><th>" + label + "</th><td>" +
-        (k === kind ? "✅ " + esc(speed || "Disponibile") : "—") + "</td></tr>").join("");
+        (k === kind ? esc(speed || "Disponibile").replace(/\n/g, "<br>") : "—") + "</td></tr>").join("");
       const est = fmtEst(fw.estimatedDownload);
       const extra = [
         est ? '<p class="note"><strong>Velocità stimata reale:</strong> ' + esc(est) + "</p>" : "",
