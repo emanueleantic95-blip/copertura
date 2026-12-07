@@ -1,0 +1,6 @@
+{
+  "name": "copertura-energiacastiglionese",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" }
+}
