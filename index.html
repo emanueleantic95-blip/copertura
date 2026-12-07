@@ -31,13 +31,19 @@
     filter: blur(30px) saturate(115%);
     animation: drift 30s ease-in-out infinite alternate; }
   @keyframes drift { to { transform: translate3d(2vmax, -1.5vmax, 0) scale(1.06); } }
-  @media (prefers-reduced-motion: reduce) { .aura { animation: none; } button, .btn { transition: none; } }
-  .wrap { max-width: 880px; margin: 0 auto; padding: 44px 20px 72px; }
+  @media (prefers-reduced-motion: reduce) { .aura, .waves path { animation: none; } .waves path { opacity: .3; } button, .btn { transition: none; } }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 24px 20px 72px; }
   header { text-align: center; }
-  .logo { display: block; width: min(100%, 460px); height: auto; margin: 0 auto 40px; }
+  .brand-mark { position: relative; width: min(100%, 460px); margin: 76px auto 40px; }
+  .logo { display: block; width: 100%; height: auto; }
+  .waves { position: absolute; left: 45.1%; top: 1%; width: 34%; height: auto; transform: translate(-50%, -100%); overflow: visible; }
+  .waves path { fill: none; stroke: #1c4a2a; stroke-width: 9; stroke-linecap: round; opacity: .18; animation: signal 3.6s ease-in-out infinite; }
+  .waves .w2 { animation-delay: .3s; }
+  .waves .w3 { animation-delay: .6s; }
+  @keyframes signal { 0%, 55%, 100% { opacity: .16; } 18% { opacity: .6; } }
   h1 { font-size: clamp(34px, 6.4vw, 58px); line-height: 1.04; letter-spacing: -0.035em; font-weight: 700;
-    margin: 0 auto 14px; max-width: 15ch; color: #142019; }
-  .lead { color: var(--muted); margin: 0 auto; max-width: 40ch; font-size: clamp(17px, 2.2vw, 20px); }
+    margin: 0 auto 14px; max-width: 22ch; color: #142019; text-wrap: balance; }
+  .lead { color: var(--muted); margin: 0 auto; max-width: 40ch; font-size: clamp(17px, 2.2vw, 20px); text-wrap: balance; }
   form#f { display: flex; align-items: center; gap: 8px; margin: 34px auto 10px; max-width: 640px; padding: 8px;
     background: var(--glass-strong); border-radius: 999px; box-shadow: var(--hi), var(--lift);
     -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%);
@@ -99,7 +105,7 @@
   footer { margin: 52px auto 0; max-width: 62ch; text-align: center; font-size: 13px; color: var(--muted); }
   @media (max-width: 560px) {
     .wrap { padding-top: 30px; }
-    .logo { margin-bottom: 30px; }
+    .brand-mark { margin: 60px auto 30px; }
     form#f { border-radius: 28px; flex-wrap: wrap; }
     form#f button { flex: 1 1 100%; }
     .panel { padding: 16px; border-radius: 26px; }
@@ -112,8 +118,11 @@
 <div class="aura" aria-hidden="true"></div>
 <div class="wrap">
   <header>
-    <img src="/logo.png?v=2" alt="Energia Castiglionese" class="logo" width="900" height="193">
-    <h1>Verifica la copertura internet del tuo indirizzo</h1>
+    <div class="brand-mark">
+      <svg class="waves" viewBox="0 0 160 90" aria-hidden="true"><path class="w1" d="M61.62 67.62A26 26 0 0 1 98.38 67.62"/><path class="w2" d="M44.64 50.64A50 50 0 0 1 115.36 50.64"/><path class="w3" d="M27.67 33.67A74 74 0 0 1 132.33 33.67"/></svg>
+      <img src="/logo.png?v=2" alt="Energia Castiglionese" class="logo" width="900" height="193">
+    </div>
+    <h1>Verifica la copertura internet</h1>
     <p class="lead">Scrivi via, numero civico e comune: ti mostriamo cosa arriva a casa tua con Fastweb, TIM, WindTre e Sky.</p>
   </header>
 
