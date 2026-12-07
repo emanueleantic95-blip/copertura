@@ -103,6 +103,28 @@
   .spinner { width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
   footer { margin: 52px auto 0; max-width: 62ch; text-align: center; font-size: 13px; color: var(--muted); }
+  .cta { margin-top: 16px; padding: 18px 20px; border-radius: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px;
+    background: linear-gradient(135deg, rgba(214, 236, 222, .92), rgba(255, 255, 255, .6)); box-shadow: var(--hi); }
+  .cta-text { flex: 1 1 260px; }
+  .cta-text strong { display: block; font-size: 17px; letter-spacing: -0.01em; }
+  .cta-text span { font-size: 14px; color: var(--muted); }
+  .cta-form { display: flex; gap: 8px; flex: 1 1 340px; flex-wrap: wrap; }
+  .cta-form input { flex: 1 1 160px; min-width: 0; border: 0; border-radius: 999px; padding: 12px 18px; font: inherit; font-size: 15px;
+    color: var(--ink); background: rgba(255, 255, 255, .9); box-shadow: var(--hi); outline: none; }
+  .cta-form input:focus { box-shadow: var(--hi), 0 0 0 5px rgba(47, 107, 67, .18); }
+  .btn.wa { background: linear-gradient(180deg, #2fb36f, #1e8e54); }
+  .cta .fine { flex-basis: 100%; font-size: 12.5px; color: var(--muted); margin: 0; }
+  footer a { color: var(--brand); text-decoration: none; font-weight: 600; }
+  footer a:hover { text-decoration: underline; }
+  .soci { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 48px; margin: 22px 0 8px; }
+  .soci div { display: flex; flex-direction: column; gap: 2px; }
+  .soci strong { color: var(--ink); font-size: 14.5px; }
+  details.privacy { margin: 14px auto 0; max-width: 620px; text-align: left; }
+  details.privacy summary { cursor: pointer; text-align: center; color: var(--brand); font-weight: 600; list-style: none; }
+  details.privacy summary::-webkit-details-marker { display: none; }
+  details.privacy > div { margin-top: 10px; padding: 16px 18px; border-radius: 20px; background: var(--glass); box-shadow: var(--hi); }
+  details.privacy p { margin: 0 0 8px; }
+  details.privacy p:last-child { margin: 0; }
   @media (max-width: 560px) {
     .wrap { padding-top: 30px; }
     .brand-mark { margin: 60px auto 30px; }
@@ -127,7 +149,7 @@
   </header>
 
   <form id="f" autocomplete="off">
-    <input type="text" id="q" placeholder="Es. Via Roma 12, Castiglione delle Stiviere" required minlength="5" maxlength="120" aria-label="Indirizzo">
+    <input type="text" id="q" placeholder="Es. Via Roma 12, Castiglion Fiorentino" required minlength="5" maxlength="120" aria-label="Indirizzo">
     <button type="submit" id="go">Verifica</button>
   </form>
   <p class="hint">Il numero civico è importante: la copertura può cambiare da un civico all'altro.</p>
@@ -143,12 +165,27 @@
     <div class="panel">
       <h2>Risultati per <span class="addr" id="resAddr"></span></h2>
       <div class="grid" id="grid"></div>
+      <div class="cta" id="cta"></div>
     </div>
   </section>
 
   <footer>
-    I dati Fastweb arrivano in tempo reale dal servizio ufficiale di Fastweb. Per TIM, WindTre e Sky la verifica si completa sul sito ufficiale dell'operatore.
-    I risultati sono indicativi: fa sempre fede la verifica dell'operatore al momento dell'attivazione.
+    <p>I dati Fastweb arrivano in tempo reale dal servizio ufficiale di Fastweb. Per TIM, WindTre e Sky la verifica si completa sul sito ufficiale dell'operatore. I risultati sono indicativi: fa sempre fede la verifica dell'operatore al momento dell'attivazione.</p>
+    <div class="soci">
+      <div><strong>Emanuele Antic</strong><span>P.IVA 02354450518</span><span>Castiglion Fiorentino (AR)</span><a href="https://wa.me/393315849694" target="_blank" rel="noopener">WhatsApp 331 584 9694</a></div>
+      <div><strong>Riccardo Guiducci</strong><span>P.IVA 02510100510</span><a href="tel:+393664750575">+39 366 475 0575</a><a href="mailto:guiducciriccardo8@gmail.com">guiducciriccardo8@gmail.com</a></div>
+    </div>
+    <p>Energia Castiglionese, consulenza su luce, gas e internet per privati e aziende.</p>
+    <details class="privacy">
+      <summary>Informativa privacy</summary>
+      <div>
+        <p><strong>Chi tratta i dati.</strong> Emanuele Antic (P.IVA 02354450518) e Riccardo Guiducci (P.IVA 02510100510), contattabili ai recapiti qui sopra.</p>
+        <p><strong>Indirizzo che inserisci.</strong> Lo inviamo al servizio ufficiale di Fastweb solo per verificare la copertura. Non lo salviamo e non lo usiamo per altri scopi.</p>
+        <p><strong>Se ci scrivi su WhatsApp.</strong> Riceviamo il tuo numero, il nome se lo indichi e l'indirizzo verificato. Li usiamo solo per risponderti e proporti le offerte che ci chiedi (art. 6.1.b GDPR) e li conserviamo per il tempo necessario a gestire la richiesta.</p>
+        <p><strong>Cookie.</strong> Questa pagina non usa cookie né strumenti di tracciamento. Il fornitore di hosting (Vercel) registra dati tecnici di accesso per motivi di sicurezza.</p>
+        <p><strong>I tuoi diritti.</strong> Puoi chiedere accesso, rettifica o cancellazione dei tuoi dati e opporti al trattamento scrivendoci ai recapiti qui sopra. Puoi anche presentare reclamo al Garante per la protezione dei dati personali.</p>
+      </div>
+    </details>
   </footer>
 </div>
 
@@ -188,6 +225,7 @@
   async function api(params) {
     const r = await fetch("/api/fastweb?" + new URLSearchParams(params));
     const j = await r.json().catch(() => null);
+    if (r.status === 429) { const e = new Error((j && j.error) || "Troppe verifiche in poco tempo. Riprova tra un minuto."); e.rate = true; throw e; }
     if (!r.ok || !j) throw new Error((j && j.error) || "Errore");
     return j;
   }
@@ -238,6 +276,7 @@
       const s = await api({ action: "search", address });
       handleSearch(s, address);
     } catch (err) {
+      if (err && err.rate) return fail(err.message);
       // Fastweb non raggiungibile: mostriamo comunque i link agli operatori
       busy(false);
       renderResults(address, { error: true });
@@ -264,7 +303,7 @@
       if (s2.addresses.length) return handleSearch(s2, st.label);
       if (civicNotFound(s2)) return askCivic(st, house);
       renderResults(st.label, { notFound: true, warnings: [fwMsg(s2)].filter(Boolean) });
-    } catch { busy(false); renderResults(st.label, { error: true }); }
+    } catch (err) { if (err && err.rate) return fail(err.message); busy(false); renderResults(st.label, { error: true }); }
   }
 
   function askCivic(st, house) {
@@ -285,7 +324,8 @@
       busy(false);
       if (c.ok === false) return renderResults(a.label, { error: true });
       renderResults(c.address || a.label, { fw: c });
-    } catch {
+    } catch (err) {
+      if (err && err.rate) return fail(err.message);
       busy(false);
       renderResults(a.label, { error: true });
     }
@@ -321,6 +361,28 @@
   function fmtMbps(v) {
     if (v == null) return null;
     return v >= 1000 ? (v / 1000).toLocaleString("it-IT") + " Gbps" : v + " Mbps";
+  }
+
+  const WA_NUMBER = "393315849694";
+  function fwSummary(fw) {
+    if (!fw) return "da verificare";
+    if (!fw.covered) return "non coperto";
+    const k = techKind(fw);
+    const label = (TECHS.find(([x]) => x === k) || [null, fw.technology || "coperto"])[1];
+    return label + (fw.downMbps ? " fino a " + fmtMbps(fw.downMbps) : "");
+  }
+  function renderCta(addr, fw) {
+    const cta = $("cta");
+    cta.innerHTML = '<div class="cta-text"><strong>Vuoi la connessione giusta per casa tua?</strong><span>Ti aiutiamo a scegliere l’offerta migliore per questo indirizzo.</span></div>' +
+      '<form class="cta-form"><input type="text" name="nome" maxlength="60" autocomplete="name" placeholder="Il tuo nome (facoltativo)" aria-label="Il tuo nome"><button type="submit" class="btn wa">Scrivici su WhatsApp</button></form>' +
+      '<p class="fine">Si apre WhatsApp con un messaggio già pronto per Energia Castiglionese: sei tu a inviarlo.</p>';
+    cta.querySelector("form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const nome = e.target.nome.value.trim();
+      const msg = "Ciao Energia Castiglionese! " + (nome ? "Sono " + nome + ". " : "") +
+        "Ho verificato la copertura per " + addr + " (Fastweb: " + fwSummary(fw) + "). Vorrei essere ricontattato per un'offerta internet.";
+      window.open("https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(msg), "_blank", "noopener");
+    });
   }
 
   const TECHS = [["ftth", "FIBRA FTTH"], ["fttc", "FIBRA MISTO RAME FTTC"], ["fwa", "FWA"]];
@@ -387,6 +449,7 @@
       grid.appendChild(card(op.name, "Verifica sul sito", "manual", body, [linkBtn(op), copyBtn(addr)]));
     });
 
+    renderCta(addr, fw);
     results.hidden = false;
     results.scrollIntoView({ behavior: "smooth", block: "start" });
   }
