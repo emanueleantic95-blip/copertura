@@ -43,7 +43,7 @@ const clean = (v, max) =>
   typeof v === "string" ? v.trim().slice(0, max) : "";
 
 // Limiti contro gli abusi: una verifica completa usa 2-3 richieste.
-const LIMITS = { perMinute: 20, perHour: 150, globalPerMinute: 300 };
+const LIMITS = { perMinute: 40, perHour: 300, globalPerMinute: 600 };
 const hits = new Map();
 let globalHits = [];
 function isLimited(ip) {
