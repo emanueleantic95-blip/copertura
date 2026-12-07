@@ -5,11 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Verifica copertura internet | Energia Castiglionese</title>
 <meta name="description" content="Verifica la copertura fibra e FWA del tuo indirizzo con i principali operatori.">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/favicon.png">
+<meta name="theme-color" content="#1c4a2a">
 <style>
   :root {
     --bg: #f6f7f4; --card: #ffffff; --ink: #1b2420; --muted: #5d6b64;
-    --line: #dfe4df; --brand: #1f7a4d; --brand-ink: #ffffff; --soft: #e8f3ec;
-    --ok: #1f7a4d; --no: #b3412f; --warn: #9a6a00;
+    --line: #dfe4df; --brand: #1c4a2a; --brand-ink: #ffffff; --soft: #e9f1eb;
+    --ok: #1c6b3a; --no: #b3412f; --warn: #9a6a00;
   }
   @media (prefers-color-scheme: dark) {
     :root { --bg:#121614; --card:#1b201d; --ink:#e7ece9; --muted:#a3b0a9;
@@ -61,13 +64,17 @@
   table.tech th { font-weight: 600; color: var(--muted); width: 48%; }
   table.tech tr.on th, table.tech tr.on td { color: var(--ink); font-weight: 700; background: var(--soft); }
   footer { margin-top: 40px; font-size: 12px; color: var(--muted); }
+  .top { background: #ffffff; border-bottom: 3px solid #1c4a2a; box-shadow: 0 2px 16px rgba(28, 74, 42, .08); }
+  .top-in { max-width: 860px; margin: 0 auto; padding: 18px 16px 14px; display: flex; justify-content: center; }
+  .logo { display: block; width: min(100%, 440px); height: auto; }
+  @media (max-width: 520px) { #f button { flex: 1 1 100%; } }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
+<div class="top"><div class="top-in"><img src="/logo.png" alt="Energia Castiglionese" class="logo" width="900" height="196"></div></div>
 <div class="wrap">
   <header>
-    <div class="brand">Energia Castiglionese</div>
     <h1>Verifica la copertura internet del tuo indirizzo</h1>
     <p class="lead">Scrivi via, numero civico e comune: ti mostriamo cosa arriva a casa tua con Fastweb, TIM, WindTre e Sky.</p>
   </header>
