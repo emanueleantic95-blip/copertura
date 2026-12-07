@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verifica copertura internet | Energia Castiglionese</title>
+<meta name="description" content="Verifica la copertura fibra e FWA del tuo indirizzo con i principali operatori.">
+<style>
+  :root {
+    --bg: #f6f7f4; --card: #ffffff; --ink: #1b2420; --muted: #5d6b64;
+    --line: #dfe4df; --brand: #1f7a4d; --brand-ink: #ffffff; --soft: #e8f3ec;
+    --ok: #1f7a4d; --no: #b3412f; --warn: #9a6a00;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#121614; --card:#1b201d; --ink:#e7ece9; --muted:#a3b0a9;
+      --line:#2c3430; --brand:#3fae76; --brand-ink:#0d1210; --soft:#1f2c25;
+      --ok:#5ccb92; --no:#ef8a78; --warn:#e2b44c; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 32px 16px 64px; }
+  header { margin-bottom: 24px; }
+  .brand { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--brand); font-weight: 700; }
+  h1 { font-size: clamp(26px, 5vw, 36px); line-height: 1.15; margin: 6px 0 8px; }
+  .lead { color: var(--muted); margin: 0; }
+  form { display:flex; gap:8px; margin: 24px 0 8px; flex-wrap: wrap; }
+  input[type=text] { flex: 1 1 320px; min-width: 0; padding: 14px 16px; font-size: 16px;
+    border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); }
+  input[type=text]:focus { outline: 2px solid var(--brand); outline-offset: 1px; }
+  button, .btn { font: inherit; cursor: pointer; border-radius: 12px; border: 1px solid var(--brand);
+    background: var(--brand); color: var(--brand-ink); padding: 12px 18px; font-weight: 600;
+    text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .btn.ghost, button.ghost { background: transparent; color: var(--brand); }
+  button:disabled { opacity: .6; cursor: wait; }
+  .hint { font-size: 13px; color: var(--muted); margin: 0; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin-top: 20px; }
+  .panel h2 { font-size: 17px; margin: 0 0 12px; }
+  .choices { display: grid; gap: 8px; }
+  .choice { text-align: left; background: var(--soft); color: var(--ink); border: 1px solid var(--line); font-weight: 500; }
+  .choice:hover { border-color: var(--brand); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 12px; }
+  .op { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display:flex; flex-direction:column; gap:10px; }
+  .op-head { display:flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .op-name { font-weight: 700; font-size: 18px; }
+  .tag { font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 999px; background: var(--soft); color: var(--muted); white-space: nowrap; }
+  .tag.ok { color: var(--ok); } .tag.no { color: var(--no); } .tag.manual { color: var(--warn); }
+  dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 14px; }
+  dt { color: var(--muted); } dd { margin: 0; font-weight: 600; }
+  .note { font-size: 13px; color: var(--muted); margin: 0; }
+  .actions { display:flex; gap: 8px; flex-wrap: wrap; margin-top: auto; }
+  .actions .btn, .actions button { padding: 9px 12px; font-size: 14px; }
+  .addr { font-weight: 600; }
+  .err { color: var(--no); }
+  .spinner { width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  footer { margin-top: 40px; font-size: 12px; color: var(--muted); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">Energia Castiglionese</div>
+    <h1>Verifica la copertura internet del tuo indirizzo</h1>
+    <p class="lead">Scrivi via, numero civico e comune: ti mostriamo cosa arriva a casa tua con Fastweb, TIM, WindTre e Sky.</p>
+  </header>
+
+  <form id="f" autocomplete="off">
+    <input type="text" id="q" placeholder="Es. Via Roma 12, Castiglione delle Stiviere" required minlength="5" maxlength="120" aria-label="Indirizzo">
+    <button type="submit" id="go">Verifica</button>
+  </form>
+  <p class="hint">Il numero civico è importante: la copertura può cambiare da un civico all'altro.</p>
+
+  <section class="panel" id="pick" hidden>
+    <h2 id="pickTitle">Seleziona il tuo indirizzo</h2>
+    <div class="choices" id="pickList"></div>
+  </section>
+
+  <p id="msg" class="note" role="status" aria-live="polite"></p>
+
+  <section id="results" hidden>
+    <div class="panel">
+      <h2>Risultati per <span class="addr" id="resAddr"></span></h2>
+      <div class="grid" id="grid"></div>
+    </div>
+  </section>
+
+  <footer>
+    I dati Fastweb arrivano in tempo reale dal servizio ufficiale di Fastweb. Per TIM, WindTre e Sky la verifica si completa sul sito ufficiale dell'operatore.
+    I risultati sono indicativi: fa sempre fede la verifica dell'operatore al momento dell'attivazione.
+  </footer>
+</div>
+
+<template id="tplOp">
+  <article class="op">
+    <div class="op-head"><span class="op-name"></span><span class="tag"></span></div>
+    <div class="body"></div>
+    <div class="actions"></div>
+  </article>
+</template>
+
+<script>
+(() => {
+  const OPERATORS = {
+    tim:    { name: "TIM",     url: "https://www.tim.it/fisso-e-mobile/fibra-e-adsl/verifica-copertura" },
+    windtre:{ name: "WindTre", url: "https://www.windtre.it/offerte-fibra/verifica-la-copertura" },
+    sky:    { name: "Sky Wifi",url: "https://www.sky.it/sky-wifi-fibra/verifica-copertura", hint: "Clicca su “Scopri le offerte per la tua casa”." },
+    fastweb:{ name: "Fastweb", url: "https://www.fastweb.it/AVT/" }
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const form = $("f"), q = $("q"), go = $("go"), msg = $("msg");
+  const pick = $("pick"), pickTitle = $("pickTitle"), pickList = $("pickList");
+  const results = $("results"), grid = $("grid"), resAddr = $("resAddr");
+  let typedHouse = "";
+
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+  function busy(on, text) {
+    go.disabled = on;
+    go.innerHTML = on ? '<span class="spinner"></span> Verifico…' : "Verifica";
+    msg.textContent = text || "";
+    msg.classList.remove("err");
+  }
+  function fail(text) { busy(false); msg.textContent = text; msg.classList.add("err"); }
+
+  async function api(params) {
+    const r = await fetch("/api/fastweb?" + new URLSearchParams(params));
+    const j = await r.json().catch(() => ({ ok: false }));
+    if (!r.ok || j.ok === false) throw new Error(j.error || "Errore");
+    return j;
+  }
+
+  function showChoices(title, items, onPick) {
+    pickTitle.textContent = title;
+    pickList.innerHTML = "";
+    items.forEach((it) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "choice"; b.textContent = it.label;
+      b.addEventListener("click", () => { pick.hidden = true; onPick(it); });
+      pickList.appendChild(b);
+    });
+    pick.hidden = false;
+    pick.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const address = q.value.trim();
+    if (address.length < 5) return;
+    const m = address.match(/\b(\d+\s*(?:\/\s*[a-z0-9]+|\s?bis|\s?[a-z])?)\b/i);
+    typedHouse = m ? m[1].replace(/\s+/g, "") : "";
+    results.hidden = true; pick.hidden = true;
+    busy(true, "Cerco l'indirizzo…");
+    try {
+      const s = await api({ action: "search", address });
+      handleSearch(s, address);
+    } catch (err) {
+      // Fastweb non raggiungibile: mostriamo comunque i link agli operatori
+      busy(false);
+      renderResults(address, { error: true });
+    }
+  });
+
+  function handleSearch(s, typed) {
+    busy(false);
+    if (s.addresses.length) {
+      showChoices(s.addresses.length > 1 ? "Quale civico?" : "Conferma il tuo indirizzo", s.addresses, (a) => coverage(a));
+    } else if (s.streets.length) {
+      showChoices("Quale di queste vie?", s.streets, async (st) => {
+        busy(true, "Cerco il civico…");
+        try {
+          const s2 = await api({ action: "search", street_id: st.id, house_number: typedHouse });
+          if (s2.addresses.length) handleSearch(s2, st.label);
+          else { busy(false); renderResults(st.label, { notFound: true, warnings: s2.warnings }); }
+        } catch { busy(false); renderResults(st.label, { error: true }); }
+      });
+    } else {
+      renderResults(typed, { notFound: true, warnings: s.warnings });
+    }
+  }
+
+  async function coverage(a) {
+    busy(true, "Verifico la copertura…");
+    try {
+      const c = await api({ action: "coverage", address_id: a.id });
+      busy(false);
+      renderResults(c.address || a.label, { fw: c });
+    } catch {
+      busy(false);
+      renderResults(a.label, { error: true });
+    }
+  }
+
+  function card(name, tagText, tagClass, bodyHtml, actions) {
+    const n = $("tplOp").content.cloneNode(true);
+    n.querySelector(".op-name").textContent = name;
+    const t = n.querySelector(".tag"); t.textContent = tagText; t.classList.add(tagClass);
+    n.querySelector(".body").innerHTML = bodyHtml;
+    const act = n.querySelector(".actions");
+    actions.forEach((a) => act.appendChild(a));
+    return n;
+  }
+
+  function linkBtn(op, label) {
+    const a = document.createElement("a");
+    a.className = "btn"; a.href = op.url; a.target = "_blank"; a.rel = "noopener";
+    a.textContent = label || ("Verifica su " + op.name);
+    return a;
+  }
+  function copyBtn(addr) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "ghost"; b.textContent = "Copia indirizzo";
+    b.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(addr); b.textContent = "Copiato ✓"; }
+      catch { b.textContent = "Copia non riuscita"; }
+      setTimeout(() => (b.textContent = "Copia indirizzo"), 2000);
+    });
+    return b;
+  }
+
+  function fmtMbps(v) {
+    if (v == null) return null;
+    return v >= 1000 ? (v / 1000).toLocaleString("it-IT") + " Gbps" : v + " Mbps";
+  }
+
+  function renderResults(addr, { fw, error, notFound, warnings } = {}) {
+    resAddr.textContent = addr;
+    grid.innerHTML = "";
+
+    // Fastweb (automatico)
+    let fwCard;
+    if (fw && fw.covered) {
+      const rows = [
+        ["Tecnologia", fw.technology || fw.agcomLabel],
+        ["Rete", fw.network],
+        ["Download max", fmtMbps(fw.downMbps)],
+        ["Upload max", fmtMbps(fw.upMbps)],
+        ["Stima reale", fw.estimatedDownload],
+      ].filter(([, v]) => v);
+      const offers = fw.offers.length ? '<p class="note">Offerte attivabili: ' + esc(fw.offers.join(", ")) + "</p>" : "";
+      fwCard = card("Fastweb", "Coperto", "ok",
+        "<dl>" + rows.map(([k, v]) => "<dt>" + esc(k) + "</dt><dd>" + esc(v) + "</dd>").join("") + "</dl>" + offers,
+        [linkBtn(OPERATORS.fastweb, "Vai alle offerte Fastweb")]);
+    } else if (fw) {
+      const w = (fw.warnings || []).map(esc).join(" ") || "Indirizzo non raggiunto dalla rete Fastweb.";
+      fwCard = card("Fastweb", "Non coperto", "no", '<p class="note">' + w + "</p>", [linkBtn(OPERATORS.fastweb)]);
+    } else if (notFound) {
+      const w = (warnings || []).map(esc).join(" ");
+      fwCard = card("Fastweb", "Indirizzo non trovato", "manual",
+        '<p class="note">' + (w || "Fastweb non ha trovato questo indirizzo. Controlla via e civico o verifica sul sito.") + "</p>",
+        [linkBtn(OPERATORS.fastweb), copyBtn(addr)]);
+    } else {
+      fwCard = card("Fastweb", "Da verificare", "manual",
+        '<p class="note">Il servizio Fastweb non risponde in questo momento. Puoi verificare direttamente sul sito.</p>',
+        [linkBtn(OPERATORS.fastweb), copyBtn(addr)]);
+    }
+    grid.appendChild(fwCard);
+
+    // Operatori con verifica guidata
+    ["tim", "windtre", "sky"].forEach((k) => {
+      const op = OPERATORS[k];
+      const body = '<p class="note">Apri la verifica ufficiale e incolla l’indirizzo.' +
+        (op.hint ? " " + esc(op.hint) : "") + "</p>";
+      grid.appendChild(card(op.name, "Verifica sul sito", "manual", body, [linkBtn(op), copyBtn(addr)]));
+    });
+
+    results.hidden = false;
+    results.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+})();
+</script>
+</body>
+</html>
