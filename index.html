@@ -75,7 +75,7 @@
   .civic input { flex: 1 1 200px; min-width: 0; border: 0; border-radius: 999px; padding: 12px 18px; font: inherit;
     color: var(--ink); background: rgba(255, 255, 255, .85); box-shadow: var(--hi); outline: none; }
   .civic input:focus { box-shadow: var(--hi), 0 0 0 5px rgba(47, 107, 67, .18); }
-  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   .grid > .op:first-child { grid-column: 1 / -1; }
   .grid > .op:first-child table.tech, .grid > .op:first-child .note { max-width: 560px; }
   .op { display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 24px;
@@ -153,7 +153,7 @@
       <img src="/logo.png?v=2" alt="Energia Castiglionese" class="logo" width="900" height="193">
     </div>
     <h1>Verifica la copertura internet</h1>
-    <p class="lead">Scrivi via, numero civico e comune: ti mostriamo cosa arriva a casa tua con Fastweb, TIM, WindTre e Sky.</p>
+    <p class="lead">Scrivi via, numero civico e comune: ti mostriamo cosa arriva a casa tua con Fastweb, TIM, WindTre, Sky e Starlink.</p>
   </header>
 
   <form id="f" autocomplete="off">
@@ -182,7 +182,7 @@
   </section>
 
   <footer>
-    <p>I dati Fastweb arrivano in tempo reale dal servizio ufficiale di Fastweb. Per TIM, WindTre e Sky la verifica si completa sul sito ufficiale dell'operatore. I risultati sono indicativi: fa sempre fede la verifica dell'operatore al momento dell'attivazione.</p>
+    <p>I dati Fastweb arrivano in tempo reale dal servizio ufficiale di Fastweb. Per TIM, WindTre, Sky e Starlink la verifica si completa sul sito ufficiale dell'operatore. I risultati sono indicativi: fa sempre fede la verifica dell'operatore al momento dell'attivazione.</p>
     <div class="soci">
       <div><strong>Emanuele Antic</strong><span>P.IVA 02354450518</span><span>Castiglion Fiorentino (AR)</span><a href="https://wa.me/393315849694" target="_blank" rel="noopener">WhatsApp 331 584 9694</a></div>
       <div><strong>Riccardo Guiducci</strong><span>P.IVA 02510100510</span><a href="tel:+393664750575">+39 366 475 0575</a><a href="mailto:guiducciriccardo8@gmail.com">guiducciriccardo8@gmail.com</a></div>
@@ -215,7 +215,10 @@
     tim:    { name: "TIM",     url: "https://www.tim.it/fisso-e-mobile/fibra-e-adsl/verifica-copertura" },
     windtre:{ name: "WindTre", url: "https://www.windtre.it/offerte-fibra/verifica-la-copertura" },
     sky:    { name: "Sky Wifi",url: "https://www.sky.it/sky-wifi-fibra/verifica-copertura", hint: "Clicca su “Scopri le offerte per la tua casa”." },
-    fastweb:{ name: "Fastweb", url: "https://www.fastweb.it/AVT/" }
+    fastweb:{ name: "Fastweb", url: "https://www.fastweb.it/AVT/" },
+    starlink:{ name: "Starlink", url: "https://starlink.com/?referral=RC-DF-6624453-82069-53&app_source=share", tag: "Satellite",
+      label: "Verifica e ordina su Starlink",
+      body: "Internet via satellite, disponibile in quasi tutta Italia: utile dove la fibra non arriva. Ordinando da questo link ricevi 45 € di credito, se la promozione è attiva." }
   };
 
   const $ = (id) => document.getElementById(id);
@@ -472,11 +475,11 @@
     grid.appendChild(fwCard);
 
     // Operatori con verifica guidata
-    ["tim", "windtre", "sky"].forEach((k) => {
+    ["tim", "windtre", "sky", "starlink"].forEach((k) => {
       const op = OPERATORS[k];
       const body = '<p class="note">Apri la verifica ufficiale e incolla l’indirizzo.' +
         (op.hint ? " " + esc(op.hint) : "") + "</p>";
-      grid.appendChild(card(op.name, "Verifica sul sito", "manual", body, [linkBtn(op), copyBtn(addr)]));
+      grid.appendChild(card(op.name, op.tag || "Verifica sul sito", "manual", op.body ? '<p class="note">' + esc(op.body) + "</p>" : body, [linkBtn(op, op.label), copyBtn(addr)]));
     });
 
     renderCta(addr, fw);
