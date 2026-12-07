@@ -81,6 +81,8 @@
   .op table.tech { font-size: 13.5px; }
   .op table.tech th { width: auto; }
   .op table.tech td { white-space: nowrap; }
+  .no-pill { display: inline-block; padding: 2px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 650; color: #a23a27; background: rgba(176, 64, 44, .11); }
+  table.tech tr:not(.on) th { color: #8b968f; }
   .op { display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 24px;
     background: rgba(255, 255, 255, .6); box-shadow: var(--hi); }
   .op-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -459,7 +461,7 @@
       const speed = [fmtMbps(fw.downMbps) && "↓ " + fmtMbps(fw.downMbps), fmtMbps(fw.upMbps) && "↑ " + fmtMbps(fw.upMbps)].filter(Boolean).join("\n");
       const techRows = TECHS.map(([k, label]) =>
         '<tr' + (k === kind ? ' class="on"' : "") + "><th>" + label + "</th><td>" +
-        (k === kind ? esc(speed || "Disponibile").replace(/\n/g, "<br>") : "—") + "</td></tr>").join("");
+        (k === kind ? esc(speed || "Disponibile").replace(/\n/g, "<br>") : '<span class="no-pill">No</span>') + "</td></tr>").join("");
       const est = fmtEst(fw.estimatedDownload);
       const extra = [
         est ? '<p class="note"><strong>Velocità stimata reale:</strong> ' + esc(est) + "</p>" : "",
