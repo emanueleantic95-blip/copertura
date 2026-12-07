@@ -39,6 +39,8 @@
   .choices { display: grid; gap: 8px; }
   .choice { text-align: left; background: var(--soft); color: var(--ink); border: 1px solid var(--line); font-weight: 500; }
   .choice:hover { border-color: var(--brand); }
+  .choice { justify-content: flex-start; }
+  .civic { display: flex; gap: 8px; flex-wrap: wrap; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 12px; }
   .op { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display:flex; flex-direction:column; gap:10px; }
   .op-head { display:flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -131,12 +133,26 @@
 
   async function api(params) {
     const r = await fetch("/api/fastweb?" + new URLSearchParams(params));
-    const j = await r.json().catch(() => ({ ok: false }));
-    if (!r.ok || j.ok === false) throw new Error(j.error || "Errore");
+    const j = await r.json().catch(() => null);
+    if (!r.ok || !j) throw new Error((j && j.error) || "Errore");
     return j;
   }
 
-  function showChoices(title, items, onPick) {
+  const norm = (s) => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]/g, " ");
+  function rank(items, typed) {
+    const words = norm(typed).split(/\s+/).filter((w) => w.length > 2 && !/^\d+$/.test(w));
+    const townWords = norm(typed.split(",").slice(1).join(" ")).split(/\s+/).filter((w) => w.length > 2);
+    const score = (label) => {
+      const l = new Set(norm(label).split(/\s+/));
+      const town = new Set(norm(label.split(",").slice(1).join(" ")).split(/\s+/));
+      return words.reduce((n, w) => n + (l.has(w) ? 1 : 0), 0) + townWords.reduce((n, w) => n + (town.has(w) ? 2 : 0), 0);
+    };
+    return items.map((it, i) => ({ it, s: score(it.label), i })).sort((a, b) => b.s - a.s || a.i - b.i).map((x) => x.it);
+  }
+  const civicNotFound = (s) => (s.errors || []).some((e) => e && e.code === "CIVIC_NOT_FOUND");
+  const fwMsg = (s) => [...(s.errors || []).map((e) => e && e.message), ...(s.warnings || [])].filter(Boolean).join(" ");
+
+  function showChoices(title, items, onPick, onNone) {
     pickTitle.textContent = title;
     pickList.innerHTML = "";
     items.forEach((it) => {
@@ -145,6 +161,12 @@
       b.addEventListener("click", () => { pick.hidden = true; onPick(it); });
       pickList.appendChild(b);
     });
+    if (onNone) {
+      const n = document.createElement("button");
+      n.type = "button"; n.className = "ghost"; n.textContent = "Nessuno di questi";
+      n.addEventListener("click", () => { pick.hidden = true; onNone(); });
+      pickList.appendChild(n);
+    }
     pick.hidden = false;
     pick.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
@@ -169,20 +191,36 @@
 
   function handleSearch(s, typed) {
     busy(false);
+    const none = () => renderResults(typed, { notFound: true, warnings: [fwMsg(s)].filter(Boolean) });
     if (s.addresses.length) {
-      showChoices(s.addresses.length > 1 ? "Quale civico?" : "Conferma il tuo indirizzo", s.addresses, (a) => coverage(a));
+      showChoices(s.addresses.length > 1 ? "Quale civico?" : "Conferma il tuo indirizzo", s.addresses, (a) => coverage(a), none);
     } else if (s.streets.length) {
-      showChoices("Quale di queste vie?", s.streets, async (st) => {
-        busy(true, "Cerco il civico…");
-        try {
-          const s2 = await api({ action: "search", street_id: st.id, house_number: typedHouse });
-          if (s2.addresses.length) handleSearch(s2, st.label);
-          else { busy(false); renderResults(st.label, { notFound: true, warnings: s2.warnings }); }
-        } catch { busy(false); renderResults(st.label, { error: true }); }
-      });
+      showChoices("Quale di queste vie?", rank(s.streets, typed), (st) => searchCivic(st, typedHouse), none);
     } else {
-      renderResults(typed, { notFound: true, warnings: s.warnings });
+      none();
     }
+  }
+
+  async function searchCivic(st, house) {
+    busy(true, "Cerco il civico…");
+    try {
+      const s2 = await api({ action: "search", street_id: st.id, house_number: house });
+      busy(false);
+      if (s2.addresses.length) return handleSearch(s2, st.label);
+      if (civicNotFound(s2)) return askCivic(st, house);
+      renderResults(st.label, { notFound: true, warnings: [fwMsg(s2)].filter(Boolean) });
+    } catch { busy(false); renderResults(st.label, { error: true }); }
+  }
+
+  function askCivic(st, house) {
+    const street = st.label.replace(/\s+\d+\S*,/, ",");
+    renderResults(street, { notFound: true, warnings: [house ? "Fastweb non trova il civico " + house + " in questa via." : "Manca il numero civico."] });
+    pickTitle.textContent = (house ? "Fastweb non trova il civico " + house : "Manca il numero civico") + " in " + street + ". Prova un altro numero:";
+    pickList.innerHTML = '<form class="civic" autocomplete="off"><input type="text" maxlength="16" placeholder="Es. 12 o 12/A" aria-label="Numero civico" required><button type="submit">Cerca</button></form>';
+    const f = pickList.querySelector("form"), inp = f.querySelector("input");
+    f.addEventListener("submit", (e) => { e.preventDefault(); const h = inp.value.trim(); if (h) { pick.hidden = true; typedHouse = h; searchCivic(st, h); } });
+    pick.hidden = false;
+    inp.focus();
   }
 
   async function coverage(a) {
@@ -190,6 +228,7 @@
     try {
       const c = await api({ action: "coverage", address_id: a.id });
       busy(false);
+      if (c.ok === false) return renderResults(a.label, { error: true });
       renderResults(c.address || a.label, { fw: c });
     } catch {
       busy(false);
