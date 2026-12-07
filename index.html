@@ -54,6 +54,10 @@
   .err { color: var(--no); }
   .spinner { width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
+  table.tech { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.tech th, table.tech td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.tech th { font-weight: 600; color: var(--muted); width: 48%; }
+  table.tech tr.on th, table.tech tr.on td { color: var(--ink); font-weight: 700; background: var(--soft); }
   footer { margin-top: 40px; font-size: 12px; color: var(--muted); }
   [hidden] { display: none !important; }
 </style>
@@ -225,6 +229,25 @@
     return v >= 1000 ? (v / 1000).toLocaleString("it-IT") + " Gbps" : v + " Mbps";
   }
 
+  const TECHS = [["ftth", "FIBRA FTTH"], ["fttc", "FIBRA MISTO RAME FTTC"], ["fwa", "FWA"]];
+  function techKind(fw) {
+    const lab = String(fw.agcomLabel || "").toUpperCase().trim();
+    const txt = ((fw.network || "") + " " + (fw.technology || "")).toLowerCase();
+    if (/radio|fwa|wireless/.test(txt) || /RD|FWA/.test(lab)) return "fwa";
+    if (lab === "FR" || /rame|fttc|vdsl/.test(txt)) return "fttc";
+    if (lab === "F" || /ftth|fibra/.test(txt)) return "ftth";
+    return null;
+  }
+  function fmtEst(e) {
+    if (!e) return "";
+    if (typeof e !== "object") return String(e);
+    const n = (v) => Math.round(Number(v)).toLocaleString("it-IT");
+    if (e.min != null && e.max != null) return "da " + n(e.min) + " a " + n(e.max) + " Mbps" + (e.media != null ? " (media " + n(e.media) + " Mbps)" : "");
+    if (e.media != null) return "circa " + n(e.media) + " Mbps";
+    return "";
+  }
+  const prettyOffer = (s) => String(s).replace(/([a-z])([A-Z])/g, "$1 $2");
+
   function renderResults(addr, { fw, error, notFound, warnings } = {}) {
     resAddr.textContent = addr;
     grid.innerHTML = "";
@@ -232,16 +255,20 @@
     // Fastweb (automatico)
     let fwCard;
     if (fw && fw.covered) {
-      const rows = [
-        ["Tecnologia", fw.technology || fw.agcomLabel],
-        ["Rete", fw.network],
-        ["Download max", fmtMbps(fw.downMbps)],
-        ["Upload max", fmtMbps(fw.upMbps)],
-        ["Stima reale", fw.estimatedDownload],
-      ].filter(([, v]) => v);
-      const offers = fw.offers.length ? '<p class="note">Offerte attivabili: ' + esc(fw.offers.join(", ")) + "</p>" : "";
+      const kind = techKind(fw);
+      const speed = [fmtMbps(fw.downMbps) && "↓ " + fmtMbps(fw.downMbps), fmtMbps(fw.upMbps) && "↑ " + fmtMbps(fw.upMbps)].filter(Boolean).join("  ");
+      const techRows = TECHS.map(([k, label]) =>
+        '<tr' + (k === kind ? ' class="on"' : "") + "><th>" + label + "</th><td>" +
+        (k === kind ? "✅ " + esc(speed || "Disponibile") : "—") + "</td></tr>").join("");
+      const est = fmtEst(fw.estimatedDownload);
+      const extra = [
+        est ? '<p class="note"><strong>Velocità stimata reale:</strong> ' + esc(est) + "</p>" : "",
+        kind ? "" : '<p class="note">Tecnologia: ' + esc([fw.technology, fw.network].filter(Boolean).join(" – ")) + "</p>",
+        fw.offers.length ? '<p class="note">Offerte attivabili: ' + esc(fw.offers.map(prettyOffer).join(", ")) + "</p>" : "",
+        '<p class="note">Fastweb indica la tecnologia migliore che vende a questo civico.</p>'
+      ].join("");
       fwCard = card("Fastweb", "Coperto", "ok",
-        "<dl>" + rows.map(([k, v]) => "<dt>" + esc(k) + "</dt><dd>" + esc(v) + "</dd>").join("") + "</dl>" + offers,
+        '<table class="tech">' + techRows + "</table>" + extra,
         [linkBtn(OPERATORS.fastweb, "Vai alle offerte Fastweb")]);
     } else if (fw) {
       const w = (fw.warnings || []).map(esc).join(" ") || "Indirizzo non raggiunto dalla rete Fastweb.";
