@@ -125,6 +125,14 @@
   details.privacy > div { margin-top: 10px; padding: 16px 18px; border-radius: 20px; background: var(--glass); box-shadow: var(--hi); }
   details.privacy p { margin: 0 0 8px; }
   details.privacy p:last-child { margin: 0; }
+  form#f { position: relative; z-index: 20; }
+  .suggest { position: absolute; left: 0; right: 0; top: calc(100% + 10px); z-index: 30; padding: 6px; border-radius: 22px; text-align: left;
+    background: rgba(255, 255, 255, .98); box-shadow: var(--hi), var(--lift); }
+  .sug-item { padding: 11px 14px; border-radius: 14px; cursor: pointer; font-size: 15px; }
+  .sug-item:hover, .sug-item.on { background: rgba(214, 236, 222, .95); }
+  .res-head { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; margin-bottom: 16px; }
+  .res-head h2 { margin: 0; }
+  button.share { padding: 9px 16px; font-size: 14px; }
   @media (max-width: 560px) {
     .wrap { padding-top: 30px; }
     .brand-mark { margin: 60px auto 30px; }
@@ -149,8 +157,9 @@
   </header>
 
   <form id="f" autocomplete="off">
-    <input type="text" id="q" placeholder="Es. Via Roma 12, Castiglion Fiorentino" required minlength="5" maxlength="120" aria-label="Indirizzo">
+    <input type="text" id="q" placeholder="Es. Via Roma 12, Castiglion Fiorentino" required minlength="5" maxlength="120" aria-label="Indirizzo" role="combobox" aria-autocomplete="list" aria-controls="sug" aria-expanded="false">
     <button type="submit" id="go">Verifica</button>
+    <div class="suggest" id="sug" role="listbox" aria-label="Indirizzi suggeriti" hidden></div>
   </form>
   <p class="hint">Il numero civico è importante: la copertura può cambiare da un civico all'altro.</p>
 
@@ -163,7 +172,10 @@
 
   <section id="results" hidden>
     <div class="panel">
-      <h2>Risultati per <span class="addr" id="resAddr"></span></h2>
+      <div class="res-head">
+        <h2>Risultati per <span class="addr" id="resAddr"></span></h2>
+        <button type="button" class="ghost share" id="share" hidden>Condividi risultato</button>
+      </div>
       <div class="grid" id="grid"></div>
       <div class="cta" id="cta"></div>
     </div>
@@ -211,6 +223,7 @@
   const pick = $("pick"), pickTitle = $("pickTitle"), pickList = $("pickList");
   const results = $("results"), grid = $("grid"), resAddr = $("resAddr");
   let typedHouse = "";
+  let auto = null, fromLink = false, currentAddr = "";
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 
@@ -266,6 +279,9 @@
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
+    closeSug(); clearTimeout(sugTimer); sugSeq++;
+    if (!fromLink) auto = null;
+    fromLink = false;
     const address = q.value.trim();
     if (address.length < 5) return;
     const m = address.match(/\b(\d+\s*(?:\/\s*[a-z0-9]+|\s?bis|\s?[a-z])?)\b/i);
@@ -283,8 +299,17 @@
     }
   });
 
+  const normLabel = (l) => norm(l).replace(/\s+/g, " ").trim();
   function handleSearch(s, typed) {
     busy(false);
+    if (auto) {
+      const want = auto; auto = null;
+      const same = (x) => want === "*" || normLabel(x.label) === want;
+      const a1 = s.addresses.length === 1 ? s.addresses[0] : s.addresses.find(same);
+      if (a1 && same(a1)) return coverage(a1);
+      const st = s.streets.find(same);
+      if (st && want !== "*") { auto = want; return searchCivic(st, typedHouse); }
+    }
     const none = () => renderResults(typed, { notFound: true, warnings: [fwMsg(s)].filter(Boolean) });
     if (s.addresses.length) {
       showChoices(s.addresses.length > 1 ? "Quale civico?" : "Conferma il tuo indirizzo", s.addresses, (a) => coverage(a), none);
@@ -407,6 +432,11 @@
   function renderResults(addr, { fw, error, notFound, warnings } = {}) {
     resAddr.textContent = addr;
     grid.innerHTML = "";
+    if (fw) {
+      currentAddr = fw.address || addr;
+      try { history.replaceState(null, "", "?indirizzo=" + encodeURIComponent(currentAddr)); } catch {}
+    }
+    $("share").hidden = !fw;
 
     // Fastweb (automatico)
     let fwCard;
@@ -452,6 +482,89 @@
     renderCta(addr, fw);
     results.hidden = false;
     results.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  // Condividi risultato
+  $("share").addEventListener("click", async () => {
+    const b = $("share");
+    const url = location.origin + location.pathname + "?indirizzo=" + encodeURIComponent(currentAddr);
+    if (navigator.share) {
+      try { await navigator.share({ title: "Copertura internet", text: "Copertura internet per " + currentAddr, url }); } catch {}
+      return;
+    }
+    try { await navigator.clipboard.writeText(url); b.textContent = "Link copiato ✓"; }
+    catch { window.prompt("Copia questo link:", url); }
+    setTimeout(() => (b.textContent = "Condividi risultato"), 2000);
+  });
+
+  // Suggerimenti mentre si scrive
+  const sugBox = $("sug");
+  let sugTimer = null, sugSeq = 0, sugItems = [], sugIndex = -1;
+  const sugCache = new Map();
+  function closeSug() {
+    sugBox.hidden = true; sugBox.innerHTML = ""; sugItems = []; sugIndex = -1;
+    q.setAttribute("aria-expanded", "false"); q.removeAttribute("aria-activedescendant");
+  }
+  function showSug(items) {
+    sugItems = items.slice(0, 6); sugIndex = -1;
+    if (!sugItems.length) return closeSug();
+    sugBox.innerHTML = "";
+    sugItems.forEach((it, i) => {
+      const o = document.createElement("div");
+      o.className = "sug-item"; o.id = "sug-" + i; o.setAttribute("role", "option"); o.textContent = it.label;
+      o.addEventListener("mousedown", (e) => { e.preventDefault(); pickSug(i); });
+      sugBox.appendChild(o);
+    });
+    sugBox.hidden = false; q.setAttribute("aria-expanded", "true");
+  }
+  function moveSug(d) {
+    if (!sugItems.length) return;
+    sugIndex = (sugIndex + d + sugItems.length) % sugItems.length;
+    [...sugBox.children].forEach((c, i) => c.classList.toggle("on", i === sugIndex));
+    q.setAttribute("aria-activedescendant", "sug-" + sugIndex);
+  }
+  function pickSug(i) {
+    const it = sugItems[i];
+    const m = q.value.match(/\b(\d+\s*(?:\/\s*[a-z0-9]+|\s?bis|\s?[a-z])?)\b/i);
+    typedHouse = m ? m[1].replace(/\s+/g, "") : "";
+    closeSug(); clearTimeout(sugTimer); sugSeq++;
+    if (!it) return;
+    q.value = it.label.replace(/\s*\([A-Z]{2}\)\s*$/, "");
+    results.hidden = true; pick.hidden = true;
+    if (it.kind === "addr") return coverage(it);
+    auto = "*";
+    searchCivic(it, typedHouse);
+  }
+  q.addEventListener("input", () => {
+    clearTimeout(sugTimer);
+    const v = q.value.trim();
+    if (v.length < 8 || !/\s/.test(v)) return closeSug();
+    sugTimer = setTimeout(async () => {
+      const seq = ++sugSeq;
+      try {
+        let s = sugCache.get(v);
+        if (!s) { s = await api({ action: "search", address: v }); sugCache.set(v, s); }
+        if (seq !== sugSeq || q.value.trim() !== v) return;
+        showSug([...s.addresses.map((a) => ({ ...a, kind: "addr" })), ...rank(s.streets, v).map((st) => ({ ...st, kind: "street" }))]);
+      } catch { if (seq === sugSeq) closeSug(); }
+    }, 450);
+  });
+  q.addEventListener("keydown", (e) => {
+    if (sugBox.hidden) return;
+    if (e.key === "ArrowDown") { e.preventDefault(); moveSug(1); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); moveSug(-1); }
+    else if (e.key === "Enter" && sugIndex >= 0) { e.preventDefault(); pickSug(sugIndex); }
+    else if (e.key === "Escape") closeSug();
+  });
+  q.addEventListener("blur", () => setTimeout(closeSug, 150));
+
+  // Link condiviso: ?indirizzo=...
+  const shared = new URLSearchParams(location.search).get("indirizzo");
+  if (shared && shared.trim().length >= 5) {
+    q.value = shared.trim().replace(/\s*\([A-Z]{2}\)\s*$/, "");
+    auto = normLabel(shared);
+    fromLink = true;
+    if (form.requestSubmit) form.requestSubmit(); else form.dispatchEvent(new Event("submit", { cancelable: true }));
   }
 })();
 </script>
