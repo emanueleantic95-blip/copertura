@@ -42,8 +42,35 @@ async function callTool(name, args) {
 const clean = (v, max) =>
   typeof v === "string" ? v.trim().slice(0, max) : "";
 
+// Limiti contro gli abusi: una verifica completa usa 2-3 richieste.
+const LIMITS = { perMinute: 20, perHour: 150, globalPerMinute: 300 };
+const hits = new Map();
+let globalHits = [];
+function isLimited(ip) {
+  const now = Date.now();
+  globalHits = globalHits.filter((t) => now - t < 60000);
+  const list = (hits.get(ip) || []).filter((t) => now - t < 3600000);
+  const lastMinute = list.filter((t) => now - t < 60000).length;
+  if (lastMinute >= LIMITS.perMinute || list.length >= LIMITS.perHour || globalHits.length >= LIMITS.globalPerMinute) {
+    hits.set(ip, list);
+    return true;
+  }
+  list.push(now);
+  globalHits.push(now);
+  hits.set(ip, list);
+  if (hits.size > 5000) {
+    for (const [k, v] of hits) if (!v.length || now - v[v.length - 1] > 3600000) hits.delete(k);
+  }
+  return false;
+}
+
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
+  const ip = String(req.headers["x-real-ip"] || req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "anonimo";
+  if (isLimited(ip)) {
+    res.setHeader("Retry-After", "60");
+    return res.status(429).json({ ok: false, error: "Troppe verifiche in poco tempo. Riprova tra un minuto." });
+  }
   const q = req.query || {};
   const action = clean(q.action, 20);
 
