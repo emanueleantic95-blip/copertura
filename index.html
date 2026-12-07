@@ -83,6 +83,9 @@
   .op table.tech td { white-space: nowrap; }
   .no-pill { display: inline-block; padding: 2px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 650; color: #a23a27; background: rgba(176, 64, 44, .11); }
   table.tech tr:not(.on) th { color: #8b968f; }
+  .na-pill { display: inline-block; padding: 2px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: #7b847f; background: rgba(20, 32, 25, .07); }
+  table.tech tr.max th { color: var(--muted); }
+  table.tech tr.max td { color: var(--ink); font-weight: 600; }
   .op { display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 24px;
     background: rgba(255, 255, 255, .6); box-shadow: var(--hi); }
   .op-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -488,11 +491,21 @@
     grid.appendChild(fwCard);
 
     // Operatori con verifica guidata
+    const TECH_MAX = {
+      tim: { ftth: "10 Gbps", fttc: "200 Mbps", fwa: "300 Mbps" },
+      windtre: { ftth: "2,5 Gbps", fttc: "200 Mbps", fwa: "300 Mbps" },
+      sky: { ftth: "1 Gbps", fttc: "disponibile", fwa: null },
+    };
     ["tim", "windtre", "sky", "starlink"].forEach((k) => {
       const op = OPERATORS[k];
       const body = '<p class="note">Apri la verifica ufficiale e incolla l’indirizzo.' +
         (op.hint ? " " + esc(op.hint) : "") + "</p>";
-      grid.appendChild(card(op.name, op.tag || "Verifica sul sito", "manual", op.body ? '<p class="note">' + esc(op.body) + "</p>" : body, [linkBtn(op, op.label), copyBtn(addr)]));
+      const max = TECH_MAX[k];
+      const inner = max
+        ? '<table class="tech">' + TECHS.map(([t, label]) => "<tr" + (max[t] ? ' class="max"' : "") + "><th>" + label + "</th><td>" + (max[t] ? esc(max[t]) : '<span class="na-pill">Non offerta</span>') + "</td></tr>").join("") + "</table>" +
+          '<p class="note">Velocità massime dell\'operatore: la copertura al tuo civico si verifica sul suo sito.' + (op.hint ? " " + esc(op.hint) : "") + "</p>"
+        : op.body ? '<p class="note">' + esc(op.body) + "</p>" : body;
+      grid.appendChild(card(op.name, op.tag || "Verifica sul sito", "manual", inner, [linkBtn(op, op.label), copyBtn(addr)]));
     });
 
     renderCta(addr, fw);
